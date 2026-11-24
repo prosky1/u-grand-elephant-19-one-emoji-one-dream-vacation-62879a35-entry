@@ -2,7 +2,7 @@
 // Writes exactly one emoji, the dream vacation, to /output/entry.txt.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const DREAM_VACATION = "🏝️";
+const DREAM_VACATION = "🌸";
 
 // The house gate requires /output/entry.txt to be UTF-8 text of 1 to 8
 // characters, not only white space — so validate before writing.
