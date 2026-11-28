@@ -1,31 +1,39 @@
-// One Emoji, One Dream Vacation
-// Writes exactly one emoji to /output/entry.txt (UTF-8, no trailing newline).
+// One Emoji, One Dream Vacation — entry v4
+// Emits exactly one emoji glyph to /output/entry.txt as UTF-8 with no
+// trailing newline, per RULES.txt (gate: UTF-8 text, 1-8 characters).
+//
+// Pick: U+1F6D6 HUT — a lone thatched hut reads at a glance as the
+// specific dream of staying somewhere remote and quiet (overwater
+// bungalow / island hut), fresher than the overused island/beach crowd.
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-// Desert island emoji: U+1F3DD U+FE0F (variation selector).
-const emoji = String.fromCodePoint(0x1f3dd, 0xfe0f);
+const HUT = "\u{1F6D6}";
 
-// Validation: exactly one grapheme cluster, 7 UTF-8 bytes, no whitespace.
-const graphemes = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(emoji)];
-if (graphemes.length !== 1) {
-  throw new Error(`entry must be exactly one grapheme cluster, got ${graphemes.length}`);
-}
-if (Buffer.byteLength(emoji, "utf8") !== 7) {
-  throw new Error(`entry must be 7 UTF-8 bytes, got ${Buffer.byteLength(emoji, "utf8")}`);
-}
-if (/\s/u.test(emoji)) {
-  throw new Error("entry must not contain whitespace");
+function assertSingleGlyph(text: string): void {
+  const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
+  const clusters = Array.from(segmenter.segment(text));
+  if (clusters.length !== 1) {
+    throw new Error(`expected exactly 1 grapheme cluster, found ${clusters.length}`);
+  }
+  if (/\s/u.test(text)) {
+    throw new Error("entry must not contain whitespace");
+  }
+  if (text.length === 0) {
+    throw new Error("entry must not be empty");
+  }
+  // U+1F6D6 is one astral code point: 2 UTF-16 units, 4 UTF-8 bytes.
+  if (text.codePointAt(0) !== 0x1f6d6 || [...text].length !== 1) {
+    throw new Error("entry must be exactly the single code point U+1F6D6");
+  }
+  if (Buffer.byteLength(text, "utf8") !== 4) {
+    throw new Error(`entry must encode to 4 UTF-8 bytes, got ${Buffer.byteLength(text, "utf8")}`);
+  }
 }
 
-// Default output per RULES.txt; env override only for local testing.
-const target = process.env.ENTRY_OUTPUT ?? "/output/entry.txt";
+assertSingleGlyph(HUT);
 
-try {
-  await mkdir(dirname(target), { recursive: true });
-  await writeFile(target, emoji, "utf8");
-} catch (err) {
-  console.error(`failed to write entry to ${target}: ${err instanceof Error ? err.message : err}`);
-  process.exit(1);
-}
+const outPath = process.env.ENTRY_OUTPUT ?? "/output/entry.txt";
+mkdirSync(dirname(outPath), { recursive: true });
+writeFileSync(outPath, HUT, { encoding: "utf8" });
